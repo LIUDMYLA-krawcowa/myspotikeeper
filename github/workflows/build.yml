@@ -1,0 +1,20 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Распаковать и собрать
+        run: |
+          for z in *.zip; do unzip -oq "$z" -d "src/${z%.zip}"; done
+          for g in $(find src -name gradlew); do
+            (cd "$(dirname "$g")" && chmod +x gradlew && ./gradlew assembleDebug)
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: src/**/build/outputs/apk/debug/*.apk
